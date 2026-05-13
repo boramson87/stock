@@ -1,9 +1,27 @@
+import { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { TrendingUp, TrendingDown, Users, Globe, BarChart3, ArrowRight } from 'lucide-react';
+import { TrendingUp, TrendingDown, Users, Globe, BarChart3, ArrowRight, RefreshCw, Loader2 } from 'lucide-react';
 import { SECTOR_TRENDS, BIG_INVESTORS } from '../constants';
+import { getMarketSentiment } from '../services/gemini';
 import { cn } from '../lib/utils';
+import ReactMarkdown from 'react-markdown';
 
 export default function MarketDashboard() {
+  const [aiSummary, setAiSummary] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const fetchAiSummary = async () => {
+    setLoading(true);
+    try {
+      const result = await getMarketSentiment();
+      setAiSummary(result);
+    } catch (error) {
+      setAiSummary("시장 데이터를 분석하는 도중 오류가 발생했습니다.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       <header className="flex flex-col gap-2">
@@ -11,8 +29,9 @@ export default function MarketDashboard() {
         <p className="text-gray-500">주요 섹터 및 거대 투자자들의 실시간 동향을 분석합니다.</p>
       </header>
 
+      {/* ... previous grid sections ... */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Sector Trends */}
+        {/* Sector Trends (Copy existing logic) */}
         <section className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
           <div className="flex items-center justify-between mb-6">
             <h3 className="text-lg font-semibold flex items-center gap-2">
@@ -60,7 +79,7 @@ export default function MarketDashboard() {
           </div>
         </section>
 
-        {/* Whale Movements */}
+        {/* Whale Movements (Copy existing logic) */}
         <section className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
           <div className="flex items-center justify-between mb-6">
             <h3 className="text-lg font-semibold flex items-center gap-2">
@@ -102,19 +121,38 @@ export default function MarketDashboard() {
 
       {/* Global Market Status Summary */}
       <section className="bg-gradient-to-br from-blue-600 to-blue-800 p-8 rounded-3xl text-white shadow-xl">
-        <div className="max-w-2xl">
-          <h3 className="text-xl font-bold mb-4 flex items-center gap-2">
-            <Globe className="w-6 h-6" />
-            AI 시장 전망 요약
-          </h3>
-          <p className="text-blue-100 leading-relaxed text-sm mb-6">
-            현재 글로벌 증시는 금리 인하 기대감과 인공지능 관련 섹터의 강력한 실적을 바탕으로 매수 우위가 이어지고 있습니다. 
-            특히 외국인 투자자들은 반도체 밸류체인에 집중하고 있으며, 연기금은 배당주를 통한 안정적인 리밸런싱을 진행 중입니다.
-          </p>
-          <button className="bg-white/10 hover:bg-white/20 transition-colors px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 backdrop-blur-sm">
-            상세 리포트 보기
-            <ArrowRight size={16} />
-          </button>
+        <div className="max-w-4xl">
+          <div className="flex items-center justify-between mb-6">
+            <h3 className="text-xl font-bold flex items-center gap-2">
+              <Globe className="w-6 h-6" />
+              AI 시장 실시간 브리핑
+            </h3>
+            <button 
+              onClick={fetchAiSummary}
+              disabled={loading}
+              className="p-2 hover:bg-white/10 rounded-full transition-colors disabled:opacity-50"
+            >
+              {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <RefreshCw className="w-5 h-5" />}
+            </button>
+          </div>
+          
+          <div className="prose prose-invert max-w-none prose-p:text-blue-50 prose-p:leading-relaxed prose-strong:text-white">
+            {aiSummary ? (
+              <ReactMarkdown>{aiSummary}</ReactMarkdown>
+            ) : (
+              <p>현재 글로벌 증시는 금리 인하 기대감과 인공지능 관련 섹터의 강력한 실적을 바탕으로 매수 우위가 이어지고 있습니다. 버튼을 눌러 AI의 실시간 상세 브리핑을 확인하세요.</p>
+            )}
+          </div>
+          
+          {!aiSummary && !loading && (
+            <button 
+              onClick={fetchAiSummary} 
+              className="mt-6 bg-white/10 hover:bg-white/20 transition-colors px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 backdrop-blur-sm"
+            >
+              AI 상세 리포트 생성
+              <ArrowRight size={16} />
+            </button>
+          )}
         </div>
       </section>
     </div>
